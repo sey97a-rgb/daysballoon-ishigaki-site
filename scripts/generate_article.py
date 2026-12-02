@@ -18,6 +18,7 @@ SITE = "https://daysballoon-ishigaki.com"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLOG_DIR = os.path.join(ROOT, "blog")
 INDEX_JSON = os.path.join(BLOG_DIR, "index.json")
+BLOG_INDEX_HTML = os.path.join(BLOG_DIR, "index.html")
 SITEMAP = os.path.join(ROOT, "sitemap.xml")
 MODEL = "claude-haiku-4-5-20251001"
 LINE_URL = "https://lin.ee/QJ74oFl"
@@ -25,6 +26,12 @@ OG_IMAGE = SITE + "/photo_019.jpg"
 
 # テーマ定義: title / category / keywords(狙う検索語) / spots(本文に必ず入れる固有名詞候補)
 TOPICS = [
+    {"title": "石垣島のビーチプロポーズ完全ガイド｜LEDキャンドルと薔薇の演出・料金・時間帯",
+     "category": "プロポーズ", "keywords": ["石垣島 ビーチ プロポーズ", "石垣島 プロポーズ 演出"],
+     "spots": ["サンセットビーチ", "川平湾"]},
+    {"title": "石垣島で夕日のプロポーズを成功させるコツ｜日没時刻と雨の日の代替案",
+     "category": "プロポーズ", "keywords": ["石垣島 プロポーズ 夕日", "石垣島 サンセット プロポーズ"],
+     "spots": ["米原ビーチ", "フサキビーチ"]},
     {"title": "石垣島の主要リゾートホテルで叶えるサプライズバルーン演出",
      "category": "ホテルサプライズ", "keywords": ["石垣島 ホテル サプライズ", "石垣島 バルーン"],
      "spots": ["ANAインターコンチネンタル石垣リゾート", "フサキビーチリゾート ホテル＆ヴィラズ"]},
@@ -73,6 +80,7 @@ TOPICS = [
 ]
 
 SERVICE_LINKS = [
+    ("ビーチプロポーズプラン（¥59,800）", SITE + "/beach-proposal/"),
     ("ホテルサプライズ装飾", SITE + "/#service"),
     ("プロポーズ演出", SITE + "/#service"),
     ("記念日・誕生日サプライズ", SITE + "/#service"),
@@ -303,6 +311,7 @@ def build_sitemap(posts):
     today = datetime.date.today().strftime("%Y-%m-%d")
     urls = [
         "<url><loc>" + SITE + "/</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>",
+        "<url><loc>" + SITE + "/beach-proposal/</loc><lastmod>" + today + "</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>",
         "<url><loc>" + SITE + "/blog/</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>",
     ]
     for p in posts:
@@ -310,6 +319,54 @@ def build_sitemap(posts):
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n"
     with open(SITEMAP, "w", encoding="utf-8") as f:
         f.write(xml)
+
+
+
+HOME_HTML = os.path.join(ROOT, "index.html")
+
+
+def build_blog_index(posts):
+    """blog/index.html の <!--POSTS:START--> 〜 <!--POSTS:END--> を静的な記事一覧で置き換える"""
+    if not os.path.exists(BLOG_INDEX_HTML):
+        return
+    with open(BLOG_INDEX_HTML, encoding="utf-8") as f:
+        page = f.read()
+    if "<!--POSTS:START-->" not in page:
+        return
+    cards = "\n".join(
+        '<a class="post-card" href="/blog/' + p["slug"] + '.html"><div class="body">'
+        '<div class="meta"><span class="cat">' + esc(p.get("category", "")) + "</span><span>" + p.get("date", "") + "</span></div>"
+        "<h2>" + esc(p.get("title", "")) + "</h2><p>" + esc(p.get("description", "")) + "</p></div></a>"
+        for p in posts
+    )
+    page = re.sub(r"<!--POSTS:START-->.*?<!--POSTS:END-->",
+                  lambda m: "<!--POSTS:START-->\n" + cards + "\n<!--POSTS:END-->", page, flags=re.S)
+    with open(BLOG_INDEX_HTML, "w", encoding="utf-8") as f:
+        f.write(page)
+
+
+def build_home_posts(posts):
+    """トップページの <!--HOMEPOSTS:START--> 〜 <!--HOMEPOSTS:END--> に最新3記事を静的HTMLで書き出す"""
+    if not os.path.exists(HOME_HTML):
+        return
+    with open(HOME_HTML, encoding="utf-8") as f:
+        page = f.read()
+    if "<!--HOMEPOSTS:START-->" not in page:
+        return
+    if posts:
+        cards = "\n".join(
+            '<a href="/blog/' + p["slug"] + '.html" class="blog-card"><div class="blog-card-meta">'
+            '<span class="blog-date">' + p.get("date", "").replace("-", ".") + '</span><span class="blog-tag">' + esc(p.get("category", "")) + "</span></div>"
+            '<h3 class="blog-card-title">' + esc(p.get("title", "")) + '</h3><p class="blog-card-desc">' + esc(p.get("description", "")) + "</p>"
+            '<span class="blog-card-more">記事を読む →</span></a>'
+            for p in posts[:3]
+        )
+    else:
+        cards = '<p class="blog-empty">記事は近日公開予定です。</p>'
+    page = re.sub(r"<!--HOMEPOSTS:START-->.*?<!--HOMEPOSTS:END-->",
+                  lambda m: "<!--HOMEPOSTS:START-->\n" + cards + "\n<!--HOMEPOSTS:END-->", page, flags=re.S)
+    with open(HOME_HTML, "w", encoding="utf-8") as f:
+        f.write(page)
 
 
 def main():
@@ -331,8 +388,14 @@ def main():
     with open(INDEX_JSON, "w", encoding="utf-8") as f:
         json.dump(posts, f, ensure_ascii=False, indent=2)
     build_sitemap(posts)
+    build_blog_index(posts)
+    build_home_posts(posts)
     print("Generated:", slug, "| FAQ:", len(faq))
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--rebuild" in sys.argv:
+        _p = load_posts(); build_sitemap(_p); build_blog_index(_p); build_home_posts(_p)
+    else:
+        main()
