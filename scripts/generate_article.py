@@ -50,10 +50,10 @@ TOPICS = [
     {"title": "石垣島リゾートウェディングのバルーン装飾の選び方",
      "category": "ウェディング", "keywords": ["石垣島 リゾートウェディング", "石垣島 ウェディング装飾"],
      "spots": ["フサキビーチリゾート ホテル＆ヴィラズ", "ANAインターコンチネンタル石垣リゾート"]},
-    {"title": "石垣島・川平湾を望むロケーションでのバルーンフォト演出アイデア",
+    {"title": "石垣島・川平エリアのホテルで叶える客室サプライズ",
      "category": "フォト演出", "keywords": ["川平湾 フォト", "石垣島 バルーン 写真"],
      "spots": ["川平湾", "川平公園"]},
-    {"title": "石垣島のサンセットビーチで楽しむバルーンサプライズ",
+    {"title": "石垣島のサンセットに合わせた客室サプライズ｜夕食中に装飾する段取り",
      "category": "サプライズ事例", "keywords": ["石垣島 サンセット サプライズ", "石垣島 ビーチ バルーン"],
      "spots": ["石垣島サンセットビーチ", "米原ビーチ"]},
     {"title": "石垣島の女子旅で盛り上がるバルーンデコレーション活用術",
@@ -81,6 +81,8 @@ TOPICS = [
 
 SERVICE_LINKS = [
     ("ビーチプロポーズプラン（¥59,800）", SITE + "/beach-proposal/"),
+    ("ホテル客室のサプライズ装飾", SITE + "/hotel-surprise/"),
+    ("誕生日・記念日サプライズ", SITE + "/birthday-anniversary/"),
     ("ホテルサプライズ装飾", SITE + "/#service"),
     ("プロポーズ演出", SITE + "/#service"),
     ("記念日・誕生日サプライズ", SITE + "/#service"),
@@ -128,10 +130,10 @@ def call_anthropic(topic):
         "【テーマ】" + topic["title"] + "\n"
         "【必ず含める検索語】『" + kws + "』を見出しか本文に自然に含める\n"
         "【必ず触れる固有名詞】" + spots + "（石垣島の実在スポット・ホテル。少なくとも1つは本文に入れる）\n"
-        "【禁止】宮古島・伊良部島・下地島など石垣島以外の地名は絶対に書かない\n\n"
+        "【重要】ビーチ・プールサイドなど屋外ではバルーンは使わない（風で飛んだり割れたりするため）。屋外の演出はLEDキャンドルやライトの文字として書き、バルーンはホテル客室など屋内の装飾として書く\n【禁止】宮古島・伊良部島・下地島など石垣島以外の地名は絶対に書かない\n\n"
         "出力は次のJSON形式のみ（前後に説明やコードブロック記号は不要）:\n"
         "{\n"
-        '  "body": "記事本文のHTML。h2,h3,p,ul,liのみ使用。900〜1300字。最初の<p>は記事の要約（100字以内）にする。最後にLINE相談を促す一文を入れる",\n'
+        '  "body": "記事本文のHTML。h2,h3,p,ul,liのみ使用。1800〜2400字。最初の<p>は記事の要約（100字以内）にする。最後にLINE相談を促す一文を入れる",\n'
         '  "faq": [\n'
         '    {"q": "この記事のテーマに関する具体的な質問1（石垣島を含める）", "a": "80〜150字の回答"},\n'
         '    {"q": "質問2", "a": "回答2"},\n'
@@ -139,7 +141,7 @@ def call_anthropic(topic):
         "  ]\n"
         "}\n"
     )
-    body = {"model": MODEL, "max_tokens": 3000, "messages": [{"role": "user", "content": prompt}]}
+    body = {"model": MODEL, "max_tokens": 6000, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages",
         data=json.dumps(body).encode("utf-8"),
@@ -311,6 +313,7 @@ def build_sitemap(posts):
     today = datetime.date.today().strftime("%Y-%m-%d")
     urls = [
         "<url><loc>" + SITE + "/</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>",
+        "<url><loc>" + SITE + "/hotel-surprise/</loc><lastmod>" + today + "</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>", "<url><loc>" + SITE + "/proposal/</loc><lastmod>" + today + "</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>", "<url><loc>" + SITE + "/birthday-anniversary/</loc><lastmod>" + today + "</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>",
         "<url><loc>" + SITE + "/beach-proposal/</loc><lastmod>" + today + "</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>",
         "<url><loc>" + SITE + "/blog/</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>",
     ]
